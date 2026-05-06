@@ -119,6 +119,13 @@
       goal.dailyNotes = migrateDailyNotesShape(goal.dailyNotes);
       if (!goal.stickerId || !VALID_STICKER_IDS.has(goal.stickerId)) goal.stickerId = "cherry";
       if (!goal.createdAt) goal.createdAt = todayISO();
+      if (!goal.share || typeof goal.share !== "object") {
+        goal.share = { sharedId: "", role: "solo" };
+      } else {
+        const role = goal.share.role === "owner" || goal.share.role === "partner" ? goal.share.role : "solo";
+        goal.share = { sharedId: goal.share.sharedId ? String(goal.share.sharedId) : "", role };
+      }
+      if (!goal.sharedCompletion || typeof goal.sharedCompletion !== "object") goal.sharedCompletion = {};
       return goal;
     });
     if (data.selectedGoalId && !data.goals.some((g) => g.id === data.selectedGoalId)) {
@@ -187,6 +194,7 @@
       diaryEntries: {},
       activeSection: "goals",
       diaryFontId: "nanum-pen",
+      profileId: crypto.randomUUID(),
     };
   }
 
@@ -358,12 +366,77 @@
     diaryDeleteBtn: document.getElementById("diaryDeleteBtn"),
     diaryFontSelect: document.getElementById("diaryFontSelect"),
     diarySentence: document.getElementById("diarySentence"),
+    shareGoalBtn: document.getElementById("shareGoalBtn"),
+    shareDialog: document.getElementById("shareDialog"),
+    shareCodeOutput: document.getElementById("shareCodeOutput"),
+    shareCodeInput: document.getElementById("shareCodeInput"),
+    copyShareCodeBtn: document.getElementById("copyShareCodeBtn"),
+    closeShareDialogBtn: document.getElementById("closeShareDialogBtn"),
+    joinShareBtn: document.getElementById("joinShareBtn"),
   };
 
   let dayNoteContext = { goalId: null, iso: null };
 
   function ensureDailyNotes(g) {
     if (!g.dailyNotes || typeof g.dailyNotes !== "object") g.dailyNotes = {};
+    if (!g.share || typeof g.share !== "object") g.share = { sharedId: "", role: "solo" };
+    if (!g.sharedCompletion || typeof g.sharedCompletion !== "object") g.sharedCompletion = {};
+  }
+
+  function ensureProfileId() {
+    if (!state.profileId || typeof state.profileId !== "string") {
+      state.profileId = crypto.randomUUID();
+      saveState(state);
+    }
+  }
+
+  function isSharedGoal(goal) {
+    return Boolean(goal && goal.share && goal.share.sharedId);
+  }
+
+  function shareRole(goal) {
+    if (!goal || !goal.share) return "solo";
+    return goal.share.role === "owner" || goal.share.role === "partner" ? goal.share.role : "solo";
+  }
+
+  function encodeShareCode(goal) {
+    const payload = {
+      v: 1,
+      sharedId: goal.share.sharedId || crypto.randomUUID(),
+      title: goal.title,
+      deadline: goal.deadline,
+      stickerId: goal.stickerId,
+      displayFormat: goal.displayFormat || "calendar",
+      createdAt: goal.createdAt || todayISO(),
+    };
+    return btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+  }
+
+  function decodeShareCode(code) {
+    const json = decodeURIComponent(escape(atob(code)));
+    return JSON.parse(json);
+  }
+
+  function currentSide(goal) {
+    return shareRole(goal) === "partner" ? "partner" : "owner";
+  }
+
+  function oppositeSide(side) {
+    return side === "owner" ? "partner" : "owner";
+  }
+
+  function getSharedEntry(goal, iso) {
+    const raw = goal.sharedCompletion[iso];
+    if (!raw || typeof raw !== "object") return { owner: false, partner: false };
+    return { owner: Boolean(raw.owner), partner: Boolean(raw.partner) };
+  }
+
+  function heartStickerHtml(goal, iso) {
+    const entry = getSharedEntry(goal, iso);
+    return `<span class="cal-heart" aria-hidden="true">
+      ${entry.owner ? '<span class="cal-heart-part cal-heart-part--left">❤</span>' : ""}
+      ${entry.partner ? '<span class="cal-heart-part cal-heart-part--right">❤</span>' : ""}
+    </span>`;
   }
 
   function getDeadlinePresetBase() {
@@ -886,6 +959,7 @@
     const completed = new Set(goal.completedDates || []);
     const start = goal.createdAt || today;
     const deadline = goal.deadline;
+    const mine = currentSide(goal);
 
     const first = new Date(viewYear, viewMonth, 1);
     const lastDay = new Date(viewYear, viewMonth + 1, 0).getDate();
@@ -943,7 +1017,11 @@
           if (detail) bits.push("세부 내용 있음");
           noteHint = `, ${bits.join(", ")}`;
         }
-        const label = `${c.iso}, ${c.done ? "완료" : "미완료"}${noteHint}`;
+        const shared = isSharedGoal(goal);
+        const sharedEntry = getSharedEntry(goal, c.iso);
+        const myDone = shared ? Boolean(sharedEntry[mine]) : c.done;
+        const partnerDone = shared ? Boolean(sharedEntry[oppositeSide(mine)]) : false;
+        const label = `${c.iso}, ${shared ? `내 하트 ${myDone ? "완료" : "미완료"}, 상대 하트 ${partnerDone ? "완료" : "미완료"}` : c.done ? "완료" : "미완료"}${noteHint}`;
         const noteBlock =
           goal.displayFormat === "sentence" && sentence
             ? `<span class="cal-note-preview" title="${escapeAttr(tooltipText)}">${escapeHtml(sentence)}</span>`
@@ -951,7 +1029,7 @@
         if (!clickable) {
           return `<div class="${classes.join(" ")}" role="gridcell" aria-label="${escapeAttr(label)}">
             <span class="cal-day-num">${c.day}</span>
-            <span class="cal-sticker" aria-hidden="true">${stamp}</span>
+            <span class="cal-sticker" aria-hidden="true">${shared ? heartStickerHtml(goal, c.iso) : stamp}</span>
             ${noteBlock}
           </div>`;
         }
@@ -959,7 +1037,7 @@
           " "
         )}" role="gridcell" data-date="${c.iso}" aria-label="${escapeAttr(label)}">
             <span class="cal-day-num">${c.day}</span>
-            <span class="cal-sticker" aria-hidden="true">${stamp}</span>
+            <span class="cal-sticker" aria-hidden="true">${shared ? heartStickerHtml(goal, c.iso) : stamp}</span>
             ${noteBlock}
           </button>`;
       })
@@ -1043,6 +1121,22 @@
     if (iso > today) return;
     if (!g.completedDates) g.completedDates = [];
     ensureDailyNotes(g);
+    const shared = isSharedGoal(g);
+    if (shared) {
+      const side = currentSide(g);
+      const entry = getSharedEntry(g, iso);
+      entry[side] = !entry[side];
+      g.sharedCompletion[iso] = entry;
+      const bothDone = entry.owner && entry.partner;
+      const idxShared = g.completedDates.indexOf(iso);
+      if (bothDone && idxShared < 0) g.completedDates.push(iso);
+      if (!bothDone && idxShared >= 0) g.completedDates.splice(idxShared, 1);
+      if (!entry.owner && !entry.partner) delete g.sharedCompletion[iso];
+      g.completedDates.sort();
+      saveState(state);
+      updateMainPanel();
+      return;
+    }
     const idx = g.completedDates.indexOf(iso);
     if (idx >= 0) {
       g.completedDates.splice(idx, 1);
@@ -1051,6 +1145,63 @@
     g.completedDates.sort();
     saveState(state);
     updateMainPanel();
+  }
+
+  function openShareDialog() {
+    const goal = getSelectedGoal();
+    if (!goal) return;
+    ensureDailyNotes(goal);
+    if (!goal.share.sharedId) goal.share = { sharedId: crypto.randomUUID(), role: "owner" };
+    const code = encodeShareCode(goal);
+    els.shareCodeOutput.value = code;
+    els.shareCodeInput.value = "";
+    saveState(state);
+    els.shareDialog.showModal();
+  }
+
+  function joinSharedChallenge() {
+    const raw = (els.shareCodeInput.value || "").trim();
+    if (!raw) {
+      alert("공유 코드를 입력해 주세요.");
+      return;
+    }
+    let payload;
+    try {
+      payload = decodeShareCode(raw);
+    } catch {
+      alert("공유 코드를 읽을 수 없어요. 코드를 다시 확인해 주세요.");
+      return;
+    }
+    if (!payload || payload.v !== 1 || !payload.sharedId || !payload.title || !payload.deadline) {
+      alert("올바른 공유 코드가 아니에요.");
+      return;
+    }
+    const exists = state.goals.find((g) => g.share && g.share.sharedId === payload.sharedId);
+    if (exists) {
+      alert("이미 참여 중인 공유 챌린지예요.");
+      state.selectedGoalId = exists.id;
+      saveState(state);
+      els.shareDialog.close();
+      renderSidebar();
+      return;
+    }
+    const id = crypto.randomUUID();
+    state.goals.push({
+      id,
+      title: payload.title,
+      deadline: payload.deadline,
+      stickerId: VALID_STICKER_IDS.has(payload.stickerId) ? payload.stickerId : "cherry",
+      displayFormat: payload.displayFormat === "sentence" ? "sentence" : "calendar",
+      dailyNotes: {},
+      createdAt: payload.createdAt || todayISO(),
+      completedDates: [],
+      share: { sharedId: String(payload.sharedId), role: "partner" },
+      sharedCompletion: {},
+    });
+    state.selectedGoalId = id;
+    saveState(state);
+    els.shareDialog.close();
+    renderSidebar();
   }
 
   function deleteGoal(id) {
@@ -1157,6 +1308,28 @@
     const g = getSelectedGoal();
     if (g) deleteGoal(g.id);
   });
+
+  if (els.shareGoalBtn) {
+    els.shareGoalBtn.addEventListener("click", () => openShareDialog());
+  }
+  if (els.copyShareCodeBtn) {
+    els.copyShareCodeBtn.addEventListener("click", async () => {
+      const txt = els.shareCodeOutput.value || "";
+      if (!txt) return;
+      try {
+        await navigator.clipboard.writeText(txt);
+        alert("공유 코드를 복사했어요.");
+      } catch {
+        alert("복사에 실패했어요. 코드를 직접 복사해 주세요.");
+      }
+    });
+  }
+  if (els.closeShareDialogBtn) {
+    els.closeShareDialogBtn.addEventListener("click", () => els.shareDialog.close());
+  }
+  if (els.joinShareBtn) {
+    els.joinShareBtn.addEventListener("click", () => joinSharedChallenge());
+  }
 
   els.calPrev.addEventListener("click", () => {
     viewMonth -= 1;
@@ -1346,6 +1519,7 @@
   }
   applyDiaryFontFromState();
 
+  ensureProfileId();
   renderStickerPickerOnce();
   renderQuote();
   syncCalendarViewToToday();

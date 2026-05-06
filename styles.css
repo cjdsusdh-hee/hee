@@ -1073,6 +1073,38 @@ body {
   color: transparent;
 }
 
+.cal-heart {
+  position: relative;
+  width: 1.3em;
+  height: 1em;
+  display: inline-block;
+  color: #fda4af;
+  font-size: clamp(1rem, 2.5vw, 1.35rem);
+  line-height: 1;
+}
+
+.cal-heart::before {
+  content: "❤";
+  position: absolute;
+  inset: 0;
+  color: #fecdd3;
+}
+
+.cal-heart-part {
+  position: absolute;
+  inset: 0;
+  color: var(--accent);
+  overflow: hidden;
+}
+
+.cal-heart-part--left {
+  clip-path: inset(0 50% 0 0);
+}
+
+.cal-heart-part--right {
+  clip-path: inset(0 0 0 50%);
+}
+
 .cal-cell.done .cal-sticker {
   color: var(--accent);
   animation: stampPop 0.35s ease;
@@ -1519,6 +1551,23 @@ body {
   justify-content: flex-end;
   gap: 0.5rem;
   margin-top: 0.5rem;
+}
+
+.share-help {
+  margin: 0 0 0.8rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.share-code-output,
+.share-code-input {
+  width: 100%;
+  font: inherit;
+  padding: 0.65rem 0.75rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  line-height: 1.45;
+  resize: vertical;
 }
 
 @media (max-width: 720px) {

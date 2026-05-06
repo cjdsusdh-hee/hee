@@ -49,6 +49,7 @@
               <div id="panelMeta" class="panel-meta"></div>
             </div>
             <div class="panel-head-actions">
+              <button type="button" class="btn btn-ghost btn-small" id="shareGoalBtn">공유</button>
               <button type="button" class="btn btn-ghost btn-small" id="editGoalBtn">수정</button>
               <button type="button" class="btn btn-ghost btn-small" id="deleteGoalBtn">삭제</button>
             </div>
@@ -239,6 +240,28 @@
           <button type="button" class="btn btn-ghost" id="dayNoteCancel">취소</button>
           <button type="button" class="btn btn-primary" id="dayNoteConfirm">도장 찍기</button>
         </div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="shareDialog" class="modal">
+    <div class="modal-form">
+      <h2>챌린지 공유</h2>
+      <p class="share-help">공유 코드를 복사해서 상대방에게 전달하면 같은 챌린지를 함께 기록할 수 있어요.</p>
+      <label>
+        내 공유 코드
+        <textarea id="shareCodeOutput" class="share-code-output" readonly rows="4"></textarea>
+      </label>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="copyShareCodeBtn">코드 복사</button>
+      </div>
+      <label>
+        받은 코드로 참여
+        <textarea id="shareCodeInput" class="share-code-input" rows="4" placeholder="상대방이 보낸 코드를 붙여 넣으세요."></textarea>
+      </label>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="closeShareDialogBtn">닫기</button>
+        <button type="button" class="btn btn-primary" id="joinShareBtn">참여하기</button>
       </div>
     </div>
   </dialog>

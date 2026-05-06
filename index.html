@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>습관 챌린지</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Dokdo&family=Gaegu:wght@300;400;700&family=Hi+Melody&family=Jua&family=Nanum+Pen+Script&family=Yeon+Sung&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="shell">
+    <header class="hero">
+      <p class="hero-kicker">오늘의 한 줄</p>
+      <blockquote id="dailyQuote" class="daily-quote"></blockquote>
+      <p class="hero-date" id="todayDate"></p>
+    </header>
+
+    <nav class="app-nav" aria-label="메인 메뉴">
+      <button type="button" class="app-nav-btn app-nav-btn--active" id="navGoals" data-section="goals" aria-current="page">
+        챌린지
+      </button>
+      <button type="button" class="app-nav-btn" id="navDiary" data-section="diary" aria-current="false">일기</button>
+    </nav>
+
+    <div id="sectionGoals" class="workspace workspace-section">
+      <aside class="sidebar" aria-label="목표 목록">
+        <div class="sidebar-head">
+          <h2 class="sidebar-title">내 목표</h2>
+          <button type="button" class="btn btn-primary btn-block" id="addGoalBtn">+ 새 목표</button>
+        </div>
+        <nav id="goalSidebar" class="goal-sidebar" aria-live="polite"></nav>
+        <p id="sidebarEmpty" class="sidebar-empty hidden">추가한 목표가 여기에 나열돼요.</p>
+      </aside>
+
+      <main class="main-panel" id="mainPanel">
+        <div id="mainPlaceholder" class="main-placeholder">
+          <p>목표를 선택하면 달력이 열려요.</p>
+        </div>
+        <div id="mainCalendar" class="main-calendar hidden">
+          <div class="panel-head">
+            <div>
+              <h1 id="panelGoalTitle" class="panel-title"></h1>
+              <div id="panelMeta" class="panel-meta"></div>
+            </div>
+            <div class="panel-head-actions">
+              <button type="button" class="btn btn-ghost btn-small" id="editGoalBtn">수정</button>
+              <button type="button" class="btn btn-ghost btn-small" id="deleteGoalBtn">삭제</button>
+            </div>
+          </div>
+          <div class="calendar-toolbar">
+            <button type="button" class="btn btn-ghost btn-icon" id="calPrev" aria-label="이전 달">‹</button>
+            <h2 id="calMonthLabel" class="cal-month-label"></h2>
+            <button type="button" class="btn btn-ghost btn-icon" id="calNext" aria-label="다음 달">›</button>
+          </div>
+          <div id="achievementStrip" class="achievement-strip" role="status" aria-live="polite" hidden>
+            <div class="achievement-strip-head">
+              <span class="achievement-label">챌린지 달성률</span>
+              <span id="achievementPercent" class="achievement-percent"></span>
+            </div>
+            <div class="achievement-bar" aria-hidden="true">
+              <div id="achievementFill" class="achievement-fill"></div>
+            </div>
+            <p id="achievementDetail" class="achievement-detail"></p>
+          </div>
+          <div class="calendar-grid-wrap">
+            <div class="cal-weekdays">
+              <span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span><span>일</span>
+            </div>
+            <div id="calGrid" class="cal-grid" role="grid" aria-label="달력"></div>
+          </div>
+          <p class="cal-hint" id="calHint">날짜를 눌러 실천을 표시할 수 있어요. 목표마다 고른 과일 스티커가 도장으로 찍혀요.</p>
+        </div>
+      </main>
+    </div>
+
+    <section id="sectionDiary" class="diary-section workspace-section hidden" aria-label="일기">
+      <div class="diary-shell" id="diaryShell">
+        <div class="diary-head">
+          <h2 class="diary-heading">일기</h2>
+          <p class="diary-lead">
+            기본 화면은 달력이에요. 날씨·기분 스티커와 함께, 적어 둔 한 문장이 칸에 보여요. 옆으로 밀거나 버튼으로 주간 작성 화면을 열 수 있어요.
+          </p>
+        </div>
+
+        <div class="diary-slide-viewport">
+          <div id="diarySlideTrack" class="diary-slide-track">
+            <div id="diarySlideCalendar" class="diary-slide diary-slide--calendar" role="tabpanel">
+              <div class="diary-cal-toolbar">
+                <button type="button" class="btn btn-ghost btn-icon" id="diaryCalPrev" aria-label="이전 달">‹</button>
+                <h3 id="diaryCalMonthLabel" class="diary-cal-month-label"></h3>
+                <button type="button" class="btn btn-ghost btn-icon" id="diaryCalNext" aria-label="다음 달">›</button>
+              </div>
+              <div class="diary-cal-weekdays">
+                <span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span><span>일</span>
+              </div>
+              <div id="diaryMonthGrid" class="diary-month-grid" role="grid" aria-label="일기 달력"></div>
+              <p class="diary-swipe-hint">화면을 왼쪽으로 밀면 주간 일기 작성 · 오른쪽으로 다시 달력</p>
+              <button type="button" class="btn btn-primary btn-block" id="diaryOpenWeekBtn">주간 일기 작성 ›</button>
+            </div>
+
+            <div id="diarySlideWeek" class="diary-slide diary-slide--week" role="tabpanel">
+              <button type="button" class="btn btn-ghost diary-back-cal" id="diaryBackCalBtn">‹ 달력으로</button>
+              <div class="diary-font-bar">
+                <label class="diary-font-label" for="diaryFontSelect">손글씨체</label>
+                <select id="diaryFontSelect" class="diary-font-select" aria-label="일기 글씨체"></select>
+              </div>
+              <div class="diary-week-toolbar">
+                <button type="button" class="btn btn-ghost btn-icon" id="diaryWeekPrev" aria-label="이전 주">‹</button>
+                <div class="diary-week-center">
+                  <p id="diaryWeekRange" class="diary-week-range"></p>
+                  <button type="button" class="btn btn-secondary btn-small" id="diaryThisWeekBtn">이번 주</button>
+                </div>
+                <button type="button" class="btn btn-ghost btn-icon" id="diaryWeekNext" aria-label="다음 주">›</button>
+              </div>
+              <div id="diaryWeekGrid" class="diary-week-grid" role="group" aria-label="이번 주 날짜"></div>
+
+              <div class="diary-editor-block">
+                <p id="diaryDateTitle" class="diary-date-title"></p>
+                <fieldset class="diary-meta-fieldset">
+                  <legend class="diary-meta-legend">날씨</legend>
+                  <div id="diaryWeatherPicker" class="diary-chip-row" role="group" aria-label="날씨 선택"></div>
+                </fieldset>
+                <fieldset class="diary-meta-fieldset">
+                  <legend class="diary-meta-legend">기분</legend>
+                  <div id="diaryMoodPicker" class="diary-chip-row" role="group" aria-label="기분 선택"></div>
+                </fieldset>
+                <label class="diary-editor-label">
+                  달력에 보일 한 문장 <span class="diary-field-hint">작성 화면 본문과 별도 · 짧게</span>
+                  <input
+                    type="text"
+                    id="diarySentence"
+                    class="diary-sentence-input"
+                    maxlength="80"
+                    autocomplete="off"
+                    placeholder="달력 칸에 보여 줄 한 줄을 적어 보세요."
+                  />
+                </label>
+                <label class="diary-editor-label">
+                  내용
+                  <textarea
+                    id="diaryBody"
+                    class="diary-body-input"
+                    maxlength="20000"
+                    rows="14"
+                    placeholder="오늘 있었던 일, 생각, 감정을 적어 보세요."
+                  ></textarea>
+                </label>
+                <div class="diary-actions">
+                  <button type="button" class="btn btn-secondary hidden" id="diaryDeleteBtn">이 날짜 일기 삭제</button>
+                  <div class="diary-actions-end">
+                    <button type="button" class="btn btn-primary" id="diarySaveBtn">저장</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <dialog id="goalDialog" class="modal">
+    <form method="dialog" id="goalForm" class="modal-form">
+      <h2 id="goalDialogTitle">새 목표</h2>
+      <label>
+        목표 이름
+        <input type="text" id="goalTitle" required maxlength="80" placeholder="예: 아침 스트레칭 10분" />
+      </label>
+      <label>
+        기한
+        <input type="date" id="goalDeadline" required />
+      </label>
+      <p class="deadline-presets-hint" id="deadlinePresetsHint">
+        기록이 시작된 날부터 몇 일 뒤로 끝낼지 골라 보세요. (새 목표는 <strong>오늘</strong>을 시작일로 봅니다)
+      </p>
+      <div class="deadline-presets" role="group" aria-label="챌린지 기간 빠른 설정">
+        <button type="button" class="btn btn-secondary btn-preset" data-days="30" title="시작일 + 30일">한 달 (30일)</button>
+        <button type="button" class="btn btn-secondary btn-preset" data-days="100" title="시작일 + 100일">100일</button>
+        <button type="button" class="btn btn-secondary btn-preset" data-days="365" title="시작일 + 365일">365일</button>
+      </div>
+      <fieldset class="format-fieldset">
+        <legend class="format-legend">화면 포맷</legend>
+        <div class="format-options">
+          <label class="format-option">
+            <input type="radio" name="goalFormat" id="goalFormatCalendar" value="calendar" checked />
+            달력만
+          </label>
+          <label class="format-option">
+            <input type="radio" name="goalFormat" id="goalFormatSentence" value="sentence" />
+            달력 + 날짜별 한 줄
+          </label>
+        </div>
+        <p class="format-format-hint">「날짜별 한 줄」은 도장 찍을 때 그날의 한 문장(달력 표시)과 세부 내용을 적을 수 있어요.</p>
+      </fieldset>
+      <fieldset class="sticker-fieldset">
+        <legend class="sticker-legend">도장 스티커 (과일)</legend>
+        <p class="sticker-hint">① 과일 <strong>색 톤</strong>을 고른 뒤, ② 같은 톤의 과일 중 하나를 고르세요. 고른 톤으로 챌린지 화면 색이 맞춰져요.</p>
+        <div id="stickerPicker" class="sticker-picker" role="radiogroup" aria-label="과일 스티커 선택"></div>
+      </fieldset>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="cancelGoalBtn">취소</button>
+        <button type="submit" class="btn btn-primary">저장</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dayNoteDialog" class="modal modal-day-note">
+    <div class="modal-form day-note-form">
+      <h2 id="dayNoteTitle" class="day-note-title">날짜</h2>
+      <label class="day-note-label">
+        그날의 한 문장 <span class="day-note-hint">달력에 표시돼요</span>
+        <textarea
+          id="dayNoteInput"
+          class="day-note-input day-note-input-sentence"
+          maxlength="160"
+          rows="3"
+          placeholder="오늘의 한 문장만 적어 보세요. 비워 두고 도장만 찍을 수도 있어요."
+        ></textarea>
+      </label>
+      <label class="day-note-label day-note-label-detail">
+        세부 내용 <span class="day-note-hint">달력에는 안 나와요 · 선택</span>
+        <textarea
+          id="dayNoteDetailInput"
+          class="day-note-input day-note-detail-input"
+          maxlength="2000"
+          rows="5"
+          placeholder="느낌, 구체적인 상황 등 길게 남기고 싶을 때만 적어 보세요."
+        ></textarea>
+      </label>
+      <div class="day-note-actions">
+        <button type="button" class="btn btn-secondary hidden" id="dayNoteRemove">실천 취소</button>
+        <div class="day-note-actions-end">
+          <button type="button" class="btn btn-ghost" id="dayNoteCancel">취소</button>
+          <button type="button" class="btn btn-primary" id="dayNoteConfirm">도장 찍기</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
